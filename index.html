@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sound Weld — POLY Phonics Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ===== POLY identity: Pepper-blue premium (LOCKED tokens — from sound-catch :root) ===== */
+  :root{
+    --bg-cream:#EEF3FB; --paper:#FFFFFF; --ink:#1B2440; --line:#E4EAF4; --muted:#6B7796;
+    --blue:#2F6BF6; --blue-deep:#1E4FD8; --blue-soft:#EAF1FE; --blue-ring:#BBD2FB;
+    --good:#3FB76B; --coral:#F4584E; --sun:#FFD66B;
+    --radius:18px; --shadow:0 10px 30px rgba(31,54,120,.10);
+  }
+  *{ box-sizing:border-box; }
+  body{ background:var(--bg-cream); margin:0; font-family:Quicksand,-apple-system,"Segoe UI",sans-serif; color:var(--ink); }
+  .pg-wrap{ max-width:1080px; margin:0 auto; padding:18px 16px 90px; }
+  .pg-head{ text-align:center; margin:8px 0 12px; }
+  .pg-head h1{ font-size:26px; letter-spacing:-.01em; color:var(--ink); margin:0; font-weight:800; }
+  .pg-head p{ font-size:14px; color:var(--muted); margin:4px 0 0; }
+  #app{ position:relative; background:var(--paper); border:2px solid var(--line); border-radius:var(--radius); min-height:480px; padding:18px 18px 24px; box-shadow:var(--shadow); }
+  .act-title{ text-align:center; font-size:26px; font-weight:800; color:var(--ink); margin:0 0 2px; }
+  .act-sub{ text-align:center; color:var(--muted); margin:0 auto 12px; font-size:15px; }
+
+  /* ===== start + finish ===== */
+  .start-wrap{ display:flex; justify-content:center; align-items:center; min-height:430px; }
+  .big-next{ background:linear-gradient(180deg,var(--blue),var(--blue-deep)); color:#fff; border:none; border-radius:999px;
+    padding:16px 44px; font-family:inherit; font-weight:800; font-size:24px; min-height:64px; cursor:pointer;
+    box-shadow:0 5px 0 #163FAB,0 10px 22px rgba(47,107,246,.32); }
+  .big-next:active{ box-shadow:0 3px 0 #163FAB; transform:translateY(2px); }
+  .finish-stars{ text-align:center; color:var(--sun); font-size:62px; line-height:1; text-shadow:0 2px 3px rgba(120,80,20,.3); }
+  #app:has(.finish-stars){ display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:440px; text-align:center; }
+  #app:has(.finish-stars) .big-next{ margin-top:16px; }
+
+  /* ===== SOUND WELD — the word-build area ===== */
+  .dg-wrap{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; padding:14px 8px 8px; min-height:436px; }
+  .dg-pic{ width:196px; height:196px; display:flex; align-items:center; justify-content:center;
+    background:var(--blue-soft); border:3px solid var(--blue-ring); border-radius:28px; box-shadow:var(--shadow); }
+  .dg-emoji{ font-size:126px; line-height:1; }
+  .dg-img{ width:166px; height:166px; object-fit:contain; }
+
+  .dg-word{ display:flex; align-items:center; gap:4px; font-weight:800; font-size:60px; color:var(--ink); }
+  .dg-fixed{ padding:0 2px; }
+  .dg-slot{ display:inline-flex; gap:8px; padding:5px; border-radius:16px; }     /* the gap — the only drop target */
+  .dg-slot.shake{ animation:dgshake .5s ease; }
+  @keyframes dgshake{ 0%,100%{ transform:translateX(0);} 25%{ transform:translateX(-9px);} 75%{ transform:translateX(9px);} }
+  .dg-cell{ width:64px; height:84px; border:4px dashed var(--blue-ring); border-radius:14px; background:#fff;
+    display:flex; align-items:center; justify-content:center; }
+  .dg-cell .dg-tile{ width:56px; height:74px; font-size:44px; box-shadow:none; border-color:var(--blue-soft); cursor:pointer; }
+  .dg-capsule{ min-width:128px; height:84px; padding:0 16px; display:flex; align-items:center; justify-content:center;
+    font-size:50px; color:#fff; background:linear-gradient(180deg,var(--blue),var(--blue-deep)); border-radius:16px;
+    box-shadow:0 0 0 4px var(--sun), 0 8px 20px rgba(47,107,246,.42); animation:weldpop .36s cubic-bezier(.3,1.5,.5,1); }
+  @keyframes weldpop{ 0%{ transform:scale(.35); opacity:.2;} 60%{ transform:scale(1.18);} 100%{ transform:scale(1);} }
+  .dg-slot.done .dg-capsule{ box-shadow:0 0 0 3px var(--good), 0 8px 20px rgba(47,107,246,.34); }
+
+  /* tray + letter tiles (the draggable controls — age-5 touch targets ≥96×72) */
+  .dg-tray{ display:flex; flex-wrap:wrap; gap:14px; justify-content:center; align-items:center; min-height:100px; }
+  .dg-tile{ width:90px; height:96px; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:48px;
+    color:var(--ink); background:#fff; border:3px solid var(--line); border-radius:18px; box-shadow:0 5px 0 #d6deec;
+    cursor:grab; user-select:none; touch-action:none; }
+  .dg-tile.grab{ cursor:grabbing; box-shadow:0 10px 24px rgba(31,54,120,.32); border-color:var(--blue); }
+  .dg-tile.placed{ box-shadow:none; }
+  .dg-tile.hintpulse{ animation:hintpulse .9s ease 2; }
+  @keyframes hintpulse{ 50%{ box-shadow:0 0 0 5px var(--sun), 0 5px 0 #d6deec; transform:translateY(-5px);} }
+
+  /* ===== JUICE: cinematic fusion + Word Wall ===== */
+  .dg-cell:empty{ animation:cellGlow 1.8s ease-in-out infinite; }     /* the gap invites the letters */
+  @keyframes cellGlow{ 50%{ border-color:var(--blue); box-shadow:0 0 0 4px var(--blue-soft); } }
+  .dg-slot.slam .dg-cell:first-child{ animation:slamL .22s ease-in; }  /* the two letters RUSH together */
+  .dg-slot.slam .dg-cell:last-child{ animation:slamR .22s ease-in; }
+  @keyframes slamL{ to{ transform:translateX(16px) scale(1.06); } }
+  @keyframes slamR{ to{ transform:translateX(-16px) scale(1.06); } }
+  .dg-wrap.dg-shake{ animation:dgScreenShake .5s ease; }               /* the slam shakes the world */
+  @keyframes dgScreenShake{ 0%,100%{ transform:translate(0,0);} 20%{ transform:translate(-7px,3px);} 40%{ transform:translate(7px,-3px);} 60%{ transform:translate(-5px,-2px);} 80%{ transform:translate(5px,2px);} }
+  .dg-capsule.pulse{ animation:capPulse .55s ease; }                   /* capsule throbs with the sound */
+  @keyframes capPulse{ 0%,100%{ box-shadow:0 0 0 4px var(--sun),0 8px 20px rgba(47,107,246,.42); } 50%{ transform:scale(1.13); box-shadow:0 0 0 9px var(--sun),0 12px 28px rgba(47,107,246,.55); } }
+  .dg-pic.celebrate{ animation:picCelebrate .82s cubic-bezier(.3,1.3,.5,1); }   /* the picture leaps */
+  @keyframes picCelebrate{ 0%{ transform:scale(1) rotate(0);} 28%{ transform:scale(1.24) rotate(-7deg) translateY(-16px);} 55%{ transform:scale(1.15) rotate(6deg) translateY(-6px);} 78%{ transform:scale(1.2) rotate(-3deg) translateY(-10px);} 100%{ transform:scale(1) rotate(0);} }
+  .confetti{ position:fixed; width:11px; height:14px; border-radius:2px; pointer-events:none; z-index:9; animation:confettiFly .92s ease-out forwards; }
+  @keyframes confettiFly{ to{ transform:translate(var(--dx),var(--dy)) rotate(var(--rot)); opacity:0; } }
+
+  .dg-shelf{ display:flex; align-items:center; gap:12px; margin:0 0 12px; padding:8px 14px; min-height:52px;
+    background:var(--blue-soft); border:2px solid var(--blue-ring); border-radius:14px; }
+  .shelf-label{ font-weight:800; color:var(--blue-deep); font-size:14px; white-space:nowrap; }
+  .shelf-row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .shelf-pic{ font-size:28px; line-height:1; animation:shelfDrop .5s cubic-bezier(.3,1.4,.5,1); }
+  .shelf-pic img{ width:30px; height:30px; object-fit:contain; vertical-align:middle; }
+  @keyframes shelfDrop{ 0%{ transform:translateY(-20px) scale(.4); opacity:0;} 60%{ transform:translateY(3px) scale(1.15);} 100%{ transform:translateY(0) scale(1); opacity:1;} }
+
+  /* ===== mascot "Bloo" (CSS placeholder; real 3D art = gated pass) ===== */
+  .pg-mascot{ position:fixed; left:18px; bottom:14px; z-index:6; pointer-events:none; }
+  .bloo-img{ width:112px; height:auto; display:block; filter:drop-shadow(0 7px 12px rgba(31,54,120,.28));
+    animation:bloobob 3s ease-in-out infinite; transform-origin:bottom center; }
+  @keyframes bloobob{ 50%{ transform:translateY(-5px); } }
+  .stage-bubble{ position:fixed; left:122px; bottom:74px; max-width:248px; background:#fff; border:2.5px solid var(--ink);
+    border-radius:16px; padding:10px 14px; z-index:7; box-shadow:var(--shadow); }
+  .stage-bubble::after{ content:''; position:absolute; left:-11px; bottom:16px; border:8px solid transparent; border-right-color:var(--ink); }
+  .bubble-text{ margin:0; font-weight:700; color:var(--ink); font-size:15px; line-height:1.35; }
+
+  /* ===== juice: droplets + stars ===== */
+  .drop{ position:fixed; width:9px; height:9px; border-radius:50%; pointer-events:none; z-index:8; animation:drop .62s ease-out forwards; }
+  @keyframes drop{ to{ transform:translate(var(--dx),var(--dy)); opacity:0; } }
+  .star-pop{ position:fixed; color:var(--sun); font-size:22px; pointer-events:none; z-index:8; animation:starpop .8s ease-out forwards; text-shadow:0 1px 2px rgba(120,80,20,.4); }
+  @keyframes starpop{ 0%{ transform:translate(0,0) scale(.4); opacity:1; } 100%{ transform:translate(var(--dx),var(--dy)) scale(1.1); opacity:0; } }
+  .squash{ animation:squash .3s ease; }
+  @keyframes squash{ 30%{ transform:scale(1.16,.84); } 62%{ transform:scale(.92,1.08); } }
+  .pg-devbanner{ display:none; }   /* dev-only content-gap banner — hidden in demo */
+
+  /* ===== stage transition: win-cheer + themed SPARK sweep (not water) ===== */
+  .round-cheer{ position:absolute; inset:0; z-index:20; pointer-events:none; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:8px; animation:cheerPop .4s ease; }
+  .round-cheer .rc-star{ font-size:66px; line-height:1; color:var(--sun); text-shadow:0 3px 6px rgba(120,80,20,.4); animation:starSpin .6s ease; }
+  .round-cheer .rc-msg{ font-weight:800; font-size:21px; color:#fff; background:rgba(31,54,120,.55); padding:6px 18px; border-radius:999px; }
+  @keyframes cheerPop{ 0%{ opacity:0; transform:scale(.7); } 100%{ opacity:1; transform:scale(1); } }
+  @keyframes starSpin{ 0%{ transform:scale(.3) rotate(-40deg); } 100%{ transform:scale(1) rotate(0); } }
+  .spark-curtain{ position:fixed; inset:0; z-index:50; transform:translateY(100%);
+    background:linear-gradient(180deg,var(--blue) 0%, var(--blue-deep) 60%, #163FAB 100%);
+    display:flex; align-items:center; justify-content:center; transition:transform .52s cubic-bezier(.45,0,.2,1); }
+  .spark-curtain.cover{ transform:translateY(0); }
+  .spark-curtain.recede{ transform:translateY(-100%); transition:transform .62s cubic-bezier(.45,0,.2,1); }
+  .sc-flash{ position:absolute; inset:0; background:radial-gradient(circle at 50% 46%, rgba(255,214,107,.55), transparent 60%); opacity:0; animation:scflash 1.15s ease; }
+  @keyframes scflash{ 30%{ opacity:1; } 100%{ opacity:0; } }
+  .sc-bridge{ position:relative; z-index:1; color:#fff; font-weight:800; font-size:30px; text-align:center; padding:0 22px;
+    text-shadow:0 2px 8px rgba(0,20,70,.5); opacity:0; transform:scale(.82); transition:opacity .3s, transform .3s; }
+  .spark-curtain.show-bridge .sc-bridge{ opacity:1; transform:scale(1); }
+
+  @media (max-width:860px){ .dg-pic{ width:164px; height:164px; } .dg-emoji{ font-size:104px; } .dg-word{ font-size:50px; } }
+  @media (prefers-reduced-motion: reduce){
+    .drop,.star-pop,.bloo-img,.squash,.round-cheer,.round-cheer .rc-star,
+    .dg-capsule,.dg-tile.hintpulse,.dg-slot.shake,.sc-flash,
+    .dg-cell:empty,.dg-slot.slam .dg-cell,.dg-wrap.dg-shake,.dg-capsule.pulse,.dg-pic.celebrate,.confetti,.shelf-pic{ animation:none !important; }
+    .spark-curtain{ transition:opacity .3s !important; transform:none !important; opacity:0; }
+    .spark-curtain.cover{ opacity:1; }
+    .spark-curtain.recede{ opacity:0; }
+  }
+</style>
+</head>
+<body>
+<div class="pg-wrap">
+  <div class="pg-head">
+    <h1>Phonics Playground</h1>
+    <p>Sound Weld &middot; Consonant Digraphs &middot; sh &middot; ch &middot; th</p>
+  </div>
+  <div id="app"></div>
+</div>
+<script src="clips-data.js"></script>
+<script src="content.js"></script>
+<script src="static-tts.js"></script>
+<script src="harness.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
